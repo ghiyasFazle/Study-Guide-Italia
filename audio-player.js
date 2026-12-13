@@ -5,6 +5,7 @@ window.ItalianAudio = {
     const audio = new Audio();
     audio.preload = 'none';
     let active = null;
+    let request = 0;
     const clear = () => {
       if (active) {
         active.removeAttribute('aria-busy');
@@ -13,6 +14,7 @@ window.ItalianAudio = {
       active = null;
     };
     const stop = () => {
+      request++;
       audio.pause();
       audio.removeAttribute('src');
       audio.load();
@@ -25,6 +27,7 @@ window.ItalianAudio = {
         return;
       }
       active = button;
+      const currentRequest = request;
       button.setAttribute('aria-busy', 'true');
       button.setAttribute('data-playing', 'true');
       status.textContent = 'Memuat rekaman Italia…';
@@ -32,7 +35,7 @@ window.ItalianAudio = {
       // The recordings already use a learner-friendly speaking speed.
       const playing = audio.play();
       if (playing) playing.catch(() => {
-        if (active !== button) return;
+        if (active !== button || request !== currentRequest) return;
         clear();
         status.textContent = 'Audio tidak dapat diputar. Periksa koneksi lalu ketuk Dengar lagi.';
       });

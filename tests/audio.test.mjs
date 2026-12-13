@@ -63,3 +63,28 @@ test('tap plays relative Pages MP3, switching and Stop cancel playback, errors a
   missing.events.click();
   assert.match(status.textContent, /belum tersedia/);
 });
+
+test('a cancelled play promise cannot overwrite a second tap on the same button', async () => {
+  class Element {
+    constructor(dataset = {}) { this.dataset = dataset; this.events = {}; }
+    addEventListener(name, fn) { this.events[name] = fn; }
+    setAttribute() {}
+    removeAttribute() {}
+  }
+  const rejectors = [];
+  class Media extends Element {
+    pause() {}
+    load() {}
+    play() { return new Promise((resolve, reject) => rejectors.push(reject)); }
+  }
+  const window = new Element();
+  vm.runInNewContext(await readFile('audio-player.js', 'utf8'), {window, Audio: Media, URL, document: {baseURI: 'https://example.com/'}});
+  const button = new Element({audio: 'audio/clip.mp3'});
+  const status = {};
+  window.ItalianAudio.init([button], new Element(), status);
+  button.events.click();
+  button.events.click();
+  rejectors[0](new Error('Aborted by next tap'));
+  await Promise.resolve();
+  assert.match(status.textContent, /Memuat/);
+});
